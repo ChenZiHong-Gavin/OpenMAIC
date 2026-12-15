@@ -128,7 +128,9 @@ When comparing or listing information, specify in keyPoints:
 {{#if videoEnabled}}
 {{snippet:video-instructions}}
 {{/if}}
-
+{{#if model3dEnabled}}
+{{snippet:model3d-instructions}}
+{{/if}}
 {{#if mediaEnabled}}
 {{snippet:media-safety-guidelines}}
 {{/if}}

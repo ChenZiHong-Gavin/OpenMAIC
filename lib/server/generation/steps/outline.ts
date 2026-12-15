@@ -10,6 +10,7 @@
  * once on the stage's fallback model, and every retry is reported as an event.
  */
 import { prepareVisionImages } from '../vision-images';
+import { model3dGenerationEnabled } from '@/lib/server/media/model3d';
 import { attachedModelFallback, fallbackMaxOutputTokens } from '@/lib/ai/model-fallbacks';
 import { streamLLM } from '@/lib/ai/llm';
 import {
@@ -539,6 +540,7 @@ async function prepareOutline(
     imageMapping: resolvedImageMapping ?? imageMapping,
     imageGenerationEnabled,
     videoGenerationEnabled,
+    model3dGenerationEnabled: model3dGenerationEnabled(),
     ...(videoAspectRatios ? { videoAspectRatios } : {}),
     researchContext,
     teacherContext,
@@ -557,6 +559,7 @@ async function prepareOutline(
       imageEnabled: imageGenerationEnabled,
       videoEnabled: videoGenerationEnabled,
       mediaEnabled: mediaGenerationEnabled,
+      model3dEnabled: model3dGenerationEnabled(),
       videoAspectRatios: formatOutlineAspectRatios(videoAspectRatios),
       teacherContext,
       userProfile: userProfileText,

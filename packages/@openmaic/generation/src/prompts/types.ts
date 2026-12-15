@@ -27,6 +27,7 @@ export type SnippetId =
   | 'json-output-rules'
   | 'image-instructions'
   | 'video-instructions'
+  | 'model3d-instructions'
   | 'media-safety-guidelines'
   | 'slide-image-instructions'
   | 'slide-generated-image-instructions'

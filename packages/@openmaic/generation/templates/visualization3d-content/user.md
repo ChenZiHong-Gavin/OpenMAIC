@@ -24,6 +24,39 @@ Create a 3D visualization widget for: {{title}}
 
 {{additionalRequirements}}
 
+{{/if}}{{#if hasModel}}## Provided 3D Model
+
+A ready-made, textured 3D model of **{{modelPrompt}}** is embedded in the page for you. Build the scene around it:
+
+- Make this model the centerpiece. Do NOT rebuild it from primitives; add primitives only for supporting elements (labels, pointers, axes, a ground plane).
+- Load it exactly like this, inside your module script after the scene, camera and lights exist:
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const glbBase64 = document.getElementById('openmaic-model-glb')?.textContent.trim();
+if (glbBase64) {
+  const bytes = Uint8Array.from(atob(glbBase64), (c) => c.charCodeAt(0));
+  new GLTFLoader().parse(bytes.buffer, '', (gltf) => {
+    const model = gltf.scene;
+    // Center the model and scale it to about 4 units across.
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3()).length() || 1;
+    model.position.sub(box.getCenter(new THREE.Vector3()));
+    const pivot = new THREE.Group();
+    pivot.add(model);
+    pivot.scale.setScalar(4 / size);
+    scene.add(pivot);
+    objects.model = pivot;
+    onModelReady(pivot); // your function: place labels/hotspots, start animations
+  }, (error) => console.error('Model failed to load', error));
+}
+```
+
+- Do NOT write the `openmaic-model-glb` element yourself; the platform inserts it. Your code must also work (show a clear message) when it is missing.
+- The model has its own texture and materials; keep them. Light it with ambient + directional light.
+- Teach with it: add labeled hotspots or annotations on its key parts listed in "Objects to Visualize", plus controls such as auto-rotate, an exploded or cut-away view only if you can do it with transforms, and part highlighting by toggling labels.
+
 {{/if}}## Language
 
 {{languageDirective}}

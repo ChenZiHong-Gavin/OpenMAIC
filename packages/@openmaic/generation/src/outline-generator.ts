@@ -28,6 +28,8 @@ export interface OutlinePromptContext {
   imageMapping?: ImageMapping;
   imageGenerationEnabled?: boolean;
   videoGenerationEnabled?: boolean;
+  /** A 3D model generator is available for visualization3d scenes. */
+  model3dGenerationEnabled?: boolean;
   /**
    * The aspect ratios the video model accepts, among the outline's own
    * (`OUTLINE_ASPECT_RATIOS`); all of the outline's when absent.
@@ -111,6 +113,7 @@ export function buildOutlinePrompt(
     imageEnabled,
     videoEnabled,
     mediaEnabled,
+    model3dEnabled: context.model3dGenerationEnabled ?? false,
     videoAspectRatios: formatOutlineAspectRatios(context.videoAspectRatios),
     researchContext: context.researchContext || 'None',
     teacherContext: context.teacherContext || '',

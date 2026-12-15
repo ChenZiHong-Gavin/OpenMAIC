@@ -111,6 +111,13 @@ export interface SceneContentOptions {
   userRequirements?: UserRequirements;
   allowProceduralSkill?: boolean;
   /**
+   * Generates one textured GLB from an English description. When present, a
+   * `visualization3d` widget whose outline names a `modelPrompt` is built
+   * around that model, embedded in the page; when absent or when it fails,
+   * the widget is generated from primitives as before.
+   */
+  generate3DModel?: (prompt: string) => Promise<Uint8Array>;
+  /**
    * Natural-language edit instruction for whole-slide regeneration (MAIC Editor
    * agent `regenerate_scene`). When set, the slide content prompt switches to
    * EDIT MODE. slide-only; ignored by other scene types.
@@ -257,6 +264,7 @@ export async function generateSceneContent(
     targetLanguage,
     userRequirements,
     allowProceduralSkill = false,
+    generate3DModel,
     editDirective,
     baselineContent,
   } = options;
@@ -284,6 +292,7 @@ export async function generateSceneContent(
     // Route to widget generation (handles all 5 types)
     return generateWidgetContent(outline, aiCall, languageDirective, {
       allowProceduralSkill,
+      ...(generate3DModel ? { generate3DModel } : {}),
       logger: log,
       onFailure: options.onFailure,
     });
@@ -1279,6 +1288,7 @@ export async function generateWidgetContent(
   languageDirective?: string,
   options: {
     allowProceduralSkill?: boolean;
+    generate3DModel?: (prompt: string) => Promise<Uint8Array>;
     logger?: GenerationLogger;
     onFailure?: (failure: SceneContentFailure) => void;
   } = {},
@@ -1295,6 +1305,7 @@ export async function generateWidgetContent(
   // Select appropriate prompt based on widget type
   let promptId: PromptId;
   let variables: Record<string, unknown>;
+  let modelGlb: Uint8Array | undefined;
 
   switch (widgetType) {
     case 'simulation':
@@ -1352,7 +1363,22 @@ export async function generateWidgetContent(
       };
       break;
 
-    case 'visualization3d':
+    case 'visualization3d': {
+      const modelPrompt =
+        typeof widgetOutline.modelPrompt === 'string' ? widgetOutline.modelPrompt.trim() : '';
+      if (modelPrompt && options.generate3DModel) {
+        try {
+          log.info(`Generating 3D model for "${outline.title}": ${modelPrompt}`);
+          modelGlb = await options.generate3DModel(modelPrompt);
+        } catch (error) {
+          // The widget still works without the model: it falls back to primitives.
+          log.warn(
+            `3D model generation failed for "${outline.title}", using primitives: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
+      }
       promptId = PROMPT_IDS.VISUALIZATION3D_CONTENT;
       variables = {
         title: outline.title,
@@ -1361,9 +1387,12 @@ export async function generateWidgetContent(
         keyPoints: (outline.keyPoints || []).join('\n'),
         objects: widgetOutline.objects || [],
         interactions: widgetOutline.interactions || [],
+        hasModel: !!modelGlb,
+        modelPrompt,
         languageDirective: languageDirective || '',
       };
       break;
+    }
 
     case 'procedural-skill':
       if (!options.allowProceduralSkill) {
@@ -1422,11 +1451,41 @@ export async function generateWidgetContent(
   // Extract widget config from HTML if present
   const widgetConfig = extractWidgetConfig(html, widgetType);
 
+  const processed = postProcessInteractiveHtml(html);
   return {
-    html: postProcessInteractiveHtml(html),
+    html: modelGlb ? embedModelGlb(processed, modelGlb) : processed,
     widgetType,
     widgetConfig,
   };
+}
+
+/** Base64 of bytes, in Node and in the browser. */
+function toBase64(bytes: Uint8Array): string {
+  const nodeBuffer = (
+    globalThis as { Buffer?: { from(data: Uint8Array): { toString(enc: string): string } } }
+  ).Buffer;
+  if (nodeBuffer) return nodeBuffer.from(bytes).toString('base64');
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Embed a GLB in widget HTML as `<script id="openmaic-model-glb">`, where the
+ * widget's module script reads it and parses it with GLTFLoader. The model
+ * travels inside the page, so the sandboxed iframe and every export (which
+ * block network requests) show it without fetching anything.
+ */
+export function embedModelGlb(html: string, glb: Uint8Array): string {
+  const tag = `<script type="application/octet-stream" id="openmaic-model-glb">${toBase64(glb)}</script>`;
+  const body = html.match(/<body[^>]*>/i);
+  if (body?.index !== undefined) {
+    const at = body.index + body[0].length;
+    return `${html.slice(0, at)}\n${tag}${html.slice(at)}`;
+  }
+  return `${tag}\n${html}`;
 }
 
 /**

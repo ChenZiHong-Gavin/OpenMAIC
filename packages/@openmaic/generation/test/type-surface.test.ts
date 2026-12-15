@@ -26,6 +26,7 @@ type _SceneContentKeys = Assert<
     | 'targetLanguage'
     | 'userRequirements'
     | 'allowProceduralSkill'
+    | 'generate3DModel'
     | 'editDirective'
     | 'baselineContent'
     | 'pblLoopFallback'

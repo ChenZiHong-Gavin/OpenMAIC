@@ -21,6 +21,7 @@ import type {
   UserRequirements,
 } from '@/lib/types/generation';
 import { resolveVocationalActive } from '@/lib/config/feature-flags';
+import { serverModel3DGenerator } from '@/lib/server/media/model3d';
 import { MAX_VISION_IMAGES } from '@/lib/constants/generation';
 import { sortDocumentImagesForVision } from '@/lib/document/bundle';
 import { generatePBLV2Project } from '@/lib/pbl/v2/agents/planner';
@@ -259,6 +260,7 @@ export async function generateSceneContent(
     targetLanguage: input.targetLanguage || undefined,
     userRequirements: requirements,
     allowProceduralSkill: vocationalActive,
+    ...model3dOption(ctx.signal),
     ...(effectiveOutline.type === 'pbl'
       ? {
           pblLoopFallback: (plannerInput) =>
@@ -284,4 +286,10 @@ export async function generateSceneContent(
 
   log.info(`Content generated successfully: "${effectiveOutline.title}"`);
   return { content, effectiveOutline };
+}
+
+/** The 3D model generator for visualization3d widgets, when the server has one. */
+function model3dOption(signal?: AbortSignal) {
+  const generate3DModel = serverModel3DGenerator(signal);
+  return generate3DModel ? { generate3DModel } : {};
 }

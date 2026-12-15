@@ -32,6 +32,7 @@ const SNIPPET_IDS = [
   'json-output-rules',
   'image-instructions',
   'video-instructions',
+  'model3d-instructions',
   'media-safety-guidelines',
   'interactive-math',
   'interactive-libraries',

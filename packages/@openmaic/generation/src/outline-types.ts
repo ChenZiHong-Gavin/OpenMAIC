@@ -61,6 +61,8 @@ export interface WidgetOutline {
   visualizationType?: 'molecular' | 'solar' | 'anatomy' | 'geometry' | 'physics' | 'custom';
   objects?: string[];
   interactions?: string[];
+  /** English description of one real object for the 3D model generator (visualization3d). */
+  modelPrompt?: string;
   procedureType?: 'repair' | 'assembly' | 'inspection' | 'operation' | 'custom';
   task?: string;
   tools?: string[];

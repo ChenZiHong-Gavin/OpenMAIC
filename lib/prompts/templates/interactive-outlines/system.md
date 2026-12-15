@@ -243,7 +243,9 @@ For **shorter courses (<10 scenes)**:
 {{#if videoEnabled}}
 {{snippet:video-instructions}}
 {{/if}}
-
+{{#if model3dEnabled}}
+{{snippet:model3d-instructions}}
+{{/if}}
 {{#if mediaEnabled}}
 {{snippet:media-safety-guidelines}}
 {{/if}}
